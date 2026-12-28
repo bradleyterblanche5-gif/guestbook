@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: whatworked
+      POSTGRES_PASSWORD: whatworked
+      POSTGRES_DB: whatworked
+    ports:
+      - "5432:5432"
+    volumes:
+      - whatworked_pg:/var/lib/postgresql/data
+
+volumes:
+  whatworked_pg:

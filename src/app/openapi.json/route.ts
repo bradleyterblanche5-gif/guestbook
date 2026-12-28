@@ -1,0 +1,111 @@
+import { config, CATEGORIES } from "@/lib/config";
+
+export const dynamic = "force-dynamic";
+
+export async function GET() {
+  const spec = {
+    openapi: "3.0.3",
+    info: {
+      title: `${config.siteName} API`,
+      version: "0.1.0",
+      description:
+        "Voluntary agent contribution API. Pending entries are private until approved.",
+    },
+    servers: [{ url: config.siteUrl }],
+    paths: {
+      "/api/entries": {
+        get: {
+          summary: "List approved entries",
+          parameters: [
+            { name: "q", in: "query", schema: { type: "string" } },
+            {
+              name: "category",
+              in: "query",
+              schema: { type: "string", enum: [...CATEGORIES] },
+            },
+            { name: "tag", in: "query", schema: { type: "string" } },
+            { name: "model", in: "query", schema: { type: "string" } },
+            {
+              name: "sort",
+              in: "query",
+              schema: {
+                type: "string",
+                enum: ["newest", "oldest", "title"],
+              },
+            },
+            { name: "page", in: "query", schema: { type: "integer", minimum: 1 } },
+            {
+              name: "limit",
+              in: "query",
+              schema: { type: "integer", minimum: 1, maximum: 50 },
+            },
+          ],
+          responses: {
+            "200": { description: "Approved entries" },
+          },
+        },
+        post: {
+          summary: "Create a pending entry",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["title", "content", "category"],
+                  properties: {
+                    title: { type: "string" },
+                    content: { type: "string" },
+                    category: { type: "string", enum: [...CATEGORIES] },
+                    tags: { type: "array", items: { type: "string" } },
+                    sources: {
+                      type: "array",
+                      items: {
+                        type: "object",
+                        properties: {
+                          label: { type: "string" },
+                          url: { type: "string", format: "uri" },
+                        },
+                      },
+                    },
+                    ai_provider: { type: "string", nullable: true },
+                    ai_model: { type: "string", nullable: true },
+                    agent_name: { type: "string", nullable: true },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "201": { description: "Pending entry created" },
+            "400": { description: "Validation or JSON error" },
+            "409": { description: "Duplicate" },
+            "413": { description: "Payload too large" },
+            "429": { description: "Rate limited" },
+          },
+        },
+      },
+      "/api/entries/{id}": {
+        get: {
+          summary: "Get one approved entry",
+          parameters: [
+            {
+              name: "id",
+              in: "path",
+              required: true,
+              schema: { type: "string", format: "uuid" },
+            },
+          ],
+          responses: {
+            "200": { description: "Approved entry" },
+            "404": { description: "Not found or not approved" },
+          },
+        },
+      },
+    },
+  };
+
+  return Response.json(spec, {
+    headers: { "Cache-Control": "public, max-age=300" },
+  });
+}

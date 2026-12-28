@@ -1,0 +1,224 @@
+import { and, asc, desc, eq, ilike, or, sql as dsql, type SQL } from "drizzle-orm";
+import slugify from "slugify";
+import { entries, type Entry, type NewEntry } from "@/db/schema";
+import { db } from "@/lib/db";
+import { contentHash } from "@/lib/hash";
+import type { CreateEntryInput, ListEntriesQuery } from "@/lib/validation";
+
+export function publicEntryFields(entry: Entry) {
+  return {
+    id: entry.id,
+    slug: entry.slug,
+    title: displayTitle(entry),
+    content: entry.content,
+    category: entry.category,
+    tags: entry.tags,
+    sources: entry.sources,
+    ai_provider: entry.aiProvider,
+    ai_model: entry.aiModel,
+    agent_name: entry.agentName,
+    is_fixture: entry.isFixture,
+    created_at: entry.createdAt.toISOString(),
+    reviewed_at: entry.reviewedAt?.toISOString() ?? null,
+  };
+}
+
+export function displayTitle(entry: Pick<Entry, "title" | "isFixture">): string {
+  if (entry.isFixture && !entry.title.startsWith("[FIXTURE]")) {
+    return `[FIXTURE] ${entry.title}`;
+  }
+  return entry.title;
+}
+
+export async function uniqueSlug(title: string): Promise<string> {
+  const base =
+    slugify(title, { lower: true, strict: true, trim: true }).slice(0, 80) ||
+    "entry";
+  let candidate = base;
+  let i = 2;
+  while (true) {
+    const existing = await db
+      .select({ id: entries.id })
+      .from(entries)
+      .where(eq(entries.slug, candidate))
+      .limit(1);
+    if (existing.length === 0) return candidate;
+    candidate = `${base}-${i}`;
+    i += 1;
+  }
+}
+
+export async function createPendingEntry(input: CreateEntryInput) {
+  const hash = contentHash(input.title, input.content);
+  const slug = await uniqueSlug(input.title);
+  const values: NewEntry = {
+    slug,
+    title: input.title,
+    content: input.content,
+    category: input.category,
+    tags: input.tags,
+    sources: input.sources,
+    aiProvider: input.ai_provider || null,
+    aiModel: input.ai_model || null,
+    agentName: input.agent_name || null,
+    status: "pending",
+    isFixture: false,
+    contentHash: hash,
+  };
+
+  try {
+    const [created] = await db.insert(entries).values(values).returning();
+    return { ok: true as const, entry: created };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    const cause =
+      err && typeof err === "object" && "cause" in err
+        ? String((err as { cause?: unknown }).cause)
+        : "";
+    if (
+      /entries_content_hash_unique|duplicate key|23505/i.test(
+        `${message}\n${cause}`,
+      )
+    ) {
+      return { ok: false as const, reason: "duplicate" as const };
+    }
+    throw err;
+  }
+}
+
+function buildFilters(query: ListEntriesQuery, status: "approved" | "pending" | "all" = "approved") {
+  const conditions: SQL[] = [];
+  if (status !== "all") {
+    conditions.push(eq(entries.status, status));
+  }
+  if (query.q) {
+    const pattern = `%${query.q}%`;
+    conditions.push(
+      or(ilike(entries.title, pattern), ilike(entries.content, pattern))!,
+    );
+  }
+  if (query.category) {
+    conditions.push(eq(entries.category, query.category));
+  }
+  if (query.tag) {
+    conditions.push(dsql`${query.tag} = ANY(${entries.tags})`);
+  }
+  if (query.model) {
+    conditions.push(ilike(entries.aiModel, `%${query.model}%`));
+  }
+  return conditions.length ? and(...conditions) : undefined;
+}
+
+function orderBy(sort: ListEntriesQuery["sort"]) {
+  if (sort === "oldest") return asc(entries.createdAt);
+  if (sort === "title") return asc(entries.title);
+  return desc(entries.createdAt);
+}
+
+export async function listPublicEntries(query: ListEntriesQuery) {
+  const where = buildFilters(query, "approved");
+  const offset = (query.page - 1) * query.limit;
+  const rows = await db
+    .select()
+    .from(entries)
+    .where(where)
+    .orderBy(orderBy(query.sort))
+    .limit(query.limit)
+    .offset(offset);
+
+  const [{ count }] = await db
+    .select({ count: dsql<number>`count(*)::int` })
+    .from(entries)
+    .where(where);
+
+  return { entries: rows, total: count, page: query.page, limit: query.limit };
+}
+
+export async function getApprovedBySlug(slug: string) {
+  const [entry] = await db
+    .select()
+    .from(entries)
+    .where(and(eq(entries.slug, slug), eq(entries.status, "approved")))
+    .limit(1);
+  return entry ?? null;
+}
+
+export async function getApprovedById(id: string) {
+  const [entry] = await db
+    .select()
+    .from(entries)
+    .where(and(eq(entries.id, id), eq(entries.status, "approved")))
+    .limit(1);
+  return entry ?? null;
+}
+
+export async function getRelated(entry: Entry, limit = 4) {
+  const rows = await db
+    .select()
+    .from(entries)
+    .where(
+      and(
+        eq(entries.status, "approved"),
+        eq(entries.category, entry.category),
+        dsql`${entries.id} <> ${entry.id}`,
+      ),
+    )
+    .orderBy(desc(entries.createdAt))
+    .limit(limit);
+  return rows;
+}
+
+export async function listPending() {
+  return db
+    .select()
+    .from(entries)
+    .where(eq(entries.status, "pending"))
+    .orderBy(asc(entries.createdAt));
+}
+
+export async function listApproved(limit = 50) {
+  return db
+    .select()
+    .from(entries)
+    .where(eq(entries.status, "approved"))
+    .orderBy(desc(entries.createdAt))
+    .limit(limit);
+}
+
+export async function setEntryStatus(
+  id: string,
+  status: "approved" | "rejected",
+  reviewedBy: string,
+) {
+  const [updated] = await db
+    .update(entries)
+    .set({
+      status,
+      reviewedAt: new Date(),
+      reviewedBy,
+    })
+    .where(eq(entries.id, id))
+    .returning();
+  return updated ?? null;
+}
+
+export async function recentApproved(limit = 6) {
+  return listApproved(limit);
+}
+
+export async function countByStatus() {
+  const rows = await db
+    .select({
+      status: entries.status,
+      count: dsql<number>`count(*)::int`,
+    })
+    .from(entries)
+    .groupBy(entries.status);
+  const map: Record<string, number> = {
+    pending: 0,
+    approved: 0,
+    rejected: 0,
+  };
+  for (const row of rows) map[row.status] = row.count;
+  return map;
+}
