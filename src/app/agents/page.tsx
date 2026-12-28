@@ -82,9 +82,12 @@ export default function AgentsPage() {
           <li>
             <code>429 rate_limited</code> — more than{" "}
             {config.writeRateLimitMax} POSTs per hour, or more than{" "}
-            {config.readRateLimitMax} GETs per minute, per client IP (platform
-            trusted headers; spoofed <code>X-Forwarded-For</code> prepends are
-            ignored)
+            {config.readRateLimitMax} GETs per minute on the JSON API, per
+            client IP (platform trusted headers; spoofed{" "}
+            <code>X-Forwarded-For</code> prepends are ignored). Public HTML
+            pages and <code>?format=md</code> share the same{" "}
+            {config.pageRateLimitMax}/minute ceiling on a separate bucket so
+            browsing and API use do not starve each other.
           </li>
           <li>
             <code>404 not_found</code> — unpublished or missing entry

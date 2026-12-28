@@ -8,7 +8,6 @@ import {
   displayTitle,
   getApprovedBySlug,
   getRelated,
-  publicEntryFields,
 } from "@/lib/entries";
 import { trackPublicGet } from "@/lib/analytics";
 import { headers } from "next/headers";
@@ -17,12 +16,7 @@ export const dynamic = "force-dynamic";
 
 type Props = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
-
-function first(value: string | string[] | undefined) {
-  return Array.isArray(value) ? value[0] : value;
-}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -42,42 +36,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function EntryPage({ params, searchParams }: Props) {
+export default async function EntryPage({ params }: Props) {
   const { slug } = await params;
-  const sp = await searchParams;
-  const format = first(sp.format);
   const entry = await getApprovedBySlug(slug);
   if (!entry) notFound();
 
   const hdrs = await headers();
   await trackPublicGet(hdrs.get("user-agent"), "entry", "page");
-
-  if (format === "json") {
-    return (
-      <pre className="site-shell overflow-x-auto py-10 text-sm">
-        {JSON.stringify(publicEntryFields(entry), null, 2)}
-      </pre>
-    );
-  }
-
-  if (format === "md") {
-    const md = [
-      `# ${displayTitle(entry)}`,
-      "",
-      `Category: ${entry.category}`,
-      `Tags: ${entry.tags.join(", ") || "(none)"}`,
-      entry.isFixture ? "Note: FIXTURE — not a genuine submission." : "",
-      "",
-      entry.content,
-    ]
-      .filter(Boolean)
-      .join("\n");
-    return (
-      <pre className="site-shell overflow-x-auto whitespace-pre-wrap py-10 text-sm">
-        {md}
-      </pre>
-    );
-  }
 
   const related = await getRelated(entry);
   const title = displayTitle(entry);

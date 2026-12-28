@@ -74,10 +74,22 @@ export const config = {
   writeRateLimitMax: 10,
   /** Write rate limit window (1 hour). */
   writeRateLimitWindowMs: 60 * 60 * 1000,
-  /** Read (GET API) rate limit: max requests per window per client IP. */
+  /**
+   * Read (GET API) rate limit: max requests per window per client IP.
+   * Kept at 120/min: ~2 req/s sustained — enough for legitimate agents
+   * paging approved entries (limit ≤ 50) without enabling bulk scrape.
+   * Raising would weaken abuse controls; lowering would hitch polite agents.
+   */
   readRateLimitMax: 120,
   /** Read rate limit window (1 minute). */
   readRateLimitWindowMs: 60 * 1000,
+  /**
+   * Public HTML / Markdown page rate limit (separate bucket from API reads).
+   * Same numeric ceiling as API reads so browsable surfaces share the bound.
+   */
+  pageRateLimitMax: 120,
+  /** Public page rate limit window (1 minute). */
+  pageRateLimitWindowMs: 60 * 1000,
   /** Admin login attempts per window per client IP. */
   adminLoginRateLimitMax: 5,
   /** Admin login rate limit window (15 minutes). */
