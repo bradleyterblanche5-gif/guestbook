@@ -15,10 +15,26 @@ function createClient() {
   });
 }
 
-export const sql = globalForDb.postgresSql ?? createClient();
-
-if (process.env.NODE_ENV !== "production") {
-  globalForDb.postgresSql = sql;
+/**
+ * Lazy client — avoid requiring DATABASE_URL at module import time during
+ * `next build` page-data collection when the route is force-dynamic.
+ */
+function getSql(): ReturnType<typeof postgres> {
+  if (!globalForDb.postgresSql) {
+    globalForDb.postgresSql = createClient();
+  }
+  return globalForDb.postgresSql;
 }
+
+export const sql: ReturnType<typeof postgres> = new Proxy(
+  {} as ReturnType<typeof postgres>,
+  {
+    get(_target, prop) {
+      const client = getSql();
+      const value = Reflect.get(client, prop, client);
+      return typeof value === "function" ? value.bind(client) : value;
+    },
+  },
+);
 
 export const db = drizzle(sql, { schema });

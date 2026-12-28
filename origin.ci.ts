@@ -90,8 +90,12 @@ origin({
       // Fonts are self-hosted under src/fonts (no Google Fonts at build time).
       egress: { allow: ["registry.npmjs.org"] },
       env: {
-        // Build-time public URL only; runtime secrets asserted on `next start`.
+        // Build-time placeholders only — not production secrets. `next build`
+        // loads modules that read DATABASE_URL; runtime still asserts real secrets.
         NEXT_PUBLIC_SITE_URL: "https://what-worked.example",
+        DATABASE_URL: "postgresql://ci:ci@127.0.0.1:5432/ci",
+        ADMIN_PASSWORD: "ci-build-placeholder-not-production",
+        SESSION_SECRET: "ci-build-session-secret-placeholder-32b",
       },
       steps: ["npm ci", "npm run build"],
     },

@@ -66,7 +66,11 @@ jobs:
     name: Production build
     runs-on: ubuntu-latest
     env:
+      # Build-time placeholders only — not production secrets.
       NEXT_PUBLIC_SITE_URL: https://what-worked.example
+      DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci
+      ADMIN_PASSWORD: ci-build-placeholder-not-production
+      SESSION_SECRET: ci-build-session-secret-placeholder-32b
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

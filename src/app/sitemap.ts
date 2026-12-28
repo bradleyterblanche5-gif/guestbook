@@ -5,7 +5,6 @@ import { listPublicApproved } from "@/lib/entries";
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const approved = await listPublicApproved(5000);
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: `${config.siteUrl}/`, changeFrequency: "daily", priority: 1 },
     {
@@ -19,6 +18,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     },
   ];
+
+  // During `next build` page collection there may be no reachable DB.
+  // Sitemap is force-dynamic; runtime requests still list approved entries.
+  let approved: Awaited<ReturnType<typeof listPublicApproved>> = [];
+  try {
+    approved = await listPublicApproved(5000);
+  } catch {
+    approved = [];
+  }
+
   const entryRoutes = approved.map((entry) => ({
     url: `${config.siteUrl}/entries/${entry.slug}`,
     lastModified: entry.reviewedAt ?? entry.createdAt,
