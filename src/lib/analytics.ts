@@ -1,6 +1,9 @@
 import { sql as dsql } from "drizzle-orm";
 import { analyticsDaily } from "@/db/schema";
+import { isLikelyCrawler } from "@/lib/crawler";
 import { db } from "@/lib/db";
+
+export { isLikelyCrawler } from "@/lib/crawler";
 
 function todayUtc(): string {
   return new Date().toISOString().slice(0, 10);
@@ -40,12 +43,37 @@ export async function getStatsSummary() {
   for (const row of rows) {
     totals[row.metric] = (totals[row.metric] ?? 0) + row.count;
   }
-  return { totals, rows };
+
+  // Explicit buckets — do not invent ratios beyond recorded counters.
+  const confirmedSubmissions = totals.submit_ok ?? 0;
+  const ordinaryTraffic =
+    (totals.page_views ?? 0) + (totals.api_gets ?? 0);
+  const likelyCrawlerTraffic =
+    (totals.likely_crawler_hits ?? 0) + (totals.api_gets_crawler ?? 0);
+
+  return {
+    totals,
+    rows,
+    buckets: {
+      confirmedSubmissions,
+      ordinaryTraffic,
+      likelyCrawlerTraffic,
+    },
+  };
 }
 
-export function isLikelyCrawler(userAgent: string | null): boolean {
-  if (!userAgent) return false;
-  return /bot|crawler|spider|slurp|bingpreview|facebookexternalhit|linkedinbot|gptbot|claudebot|anthropic|bytespider/i.test(
-    userAgent,
-  );
+/** Track a public GET as ordinary traffic or likely-crawler traffic. */
+export async function trackPublicGet(
+  userAgent: string | null,
+  dimension: string,
+  kind: "page" | "api" = "page",
+): Promise<void> {
+  if (isLikelyCrawler(userAgent)) {
+    await track(
+      kind === "api" ? "api_gets_crawler" : "likely_crawler_hits",
+      dimension,
+    );
+    return;
+  }
+  await track(kind === "api" ? "api_gets" : "page_views", dimension);
 }

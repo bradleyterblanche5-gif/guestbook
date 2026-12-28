@@ -94,9 +94,24 @@ export default async function AdminPage({ searchParams }: Props) {
       <section className="mt-10">
         <h2 className="brand-mark text-2xl">Aggregated analytics</h2>
         <p className="mt-1 text-sm text-[var(--muted)]">
-          Privacy-conscious counters only. User-Agent is a coarse signal — not
+          Privacy-conscious counters only. Three buckets below are recorded
+          counts — not estimates. User-Agent is a coarse crawler signal, not
           reliable AI identification. No raw visitor PII is stored here.
         </p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          <Stat
+            label="Confirmed submissions"
+            value={stats.buckets.confirmedSubmissions}
+          />
+          <Stat
+            label="Ordinary traffic"
+            value={stats.buckets.ordinaryTraffic}
+          />
+          <Stat
+            label="Likely crawler traffic"
+            value={stats.buckets.likelyCrawlerTraffic}
+          />
+        </div>
         <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 text-sm">
           {Object.entries(stats.totals).map(([metric, count]) => (
             <li
@@ -111,14 +126,17 @@ export default async function AdminPage({ searchParams }: Props) {
             <li className="text-[var(--muted)]">No events recorded yet.</li>
           )}
         </ul>
-        {stats.totals.page_views && stats.totals.submit_ok ? (
+        {stats.buckets.ordinaryTraffic > 0 &&
+        stats.buckets.confirmedSubmissions > 0 ? (
           <p className="mt-3 text-sm text-[var(--muted)]">
-            Rough conversion (page views → successful POSTs):{" "}
+            Rough ratio (confirmed submissions ÷ ordinary traffic):{" "}
             {(
-              (stats.totals.submit_ok / stats.totals.page_views) *
+              (stats.buckets.confirmedSubmissions /
+                stats.buckets.ordinaryTraffic) *
               100
             ).toFixed(1)}
-            %
+            %. Agent-heavy API use can push this above 100%; crawler hits are
+            excluded from the denominator.
           </p>
         ) : null}
       </section>

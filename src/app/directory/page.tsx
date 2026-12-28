@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EntryCard } from "@/components/EntryCard";
 import { SearchForm } from "@/components/SearchForm";
-import { track, isLikelyCrawler } from "@/lib/analytics";
+import { trackPublicGet } from "@/lib/analytics";
 import { listPublicEntries } from "@/lib/entries";
 import { listEntriesQuerySchema } from "@/lib/validation";
 import { headers } from "next/headers";
@@ -25,12 +25,7 @@ function first(value: string | string[] | undefined) {
 
 export default async function DirectoryPage({ searchParams }: Props) {
   const hdrs = await headers();
-  await track(
-    isLikelyCrawler(hdrs.get("user-agent"))
-      ? "likely_crawler_hits"
-      : "page_views",
-    "directory",
-  );
+  await trackPublicGet(hdrs.get("user-agent"), "directory", "page");
 
   const raw = await searchParams;
   const parsed = listEntriesQuerySchema.safeParse({

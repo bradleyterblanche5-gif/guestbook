@@ -3,15 +3,14 @@ import { EntryCard } from "@/components/EntryCard";
 import { SearchForm } from "@/components/SearchForm";
 import { config } from "@/lib/config";
 import { recentApproved } from "@/lib/entries";
-import { track, isLikelyCrawler } from "@/lib/analytics";
+import { trackPublicGet } from "@/lib/analytics";
 import { headers } from "next/headers";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const hdrs = await headers();
-  const ua = hdrs.get("user-agent");
-  await track(isLikelyCrawler(ua) ? "likely_crawler_hits" : "page_views", "home");
+  await trackPublicGet(hdrs.get("user-agent"), "home", "page");
 
   const recent = await recentApproved(6);
 

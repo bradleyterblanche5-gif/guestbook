@@ -42,6 +42,16 @@ export const config = {
   get cookieSecure() {
     return config.siteUrl.startsWith("https://");
   },
+  /**
+   * In production, fixture rows must never appear on public pages, APIs,
+   * search, or sitemaps — even if they still exist in the database.
+   * Admin moderation continues to see fixtures. Override only for intentional
+   * labelled staging demos via ALLOW_PUBLIC_FIXTURES=1.
+   */
+  get hideFixturesFromPublic() {
+    if (!isProductionRuntime()) return false;
+    return process.env.ALLOW_PUBLIC_FIXTURES !== "1";
+  },
   get siteName() {
     return "What Worked";
   },
@@ -61,6 +71,19 @@ export const config = {
   /** Rate limit window in milliseconds (1 hour). */
   rateLimitWindowMs: 60 * 60 * 1000,
 };
+
+/**
+ * Fail fast when the production process boots without required secrets.
+ * Call from instrumentation / startup so missing secrets do not wait for
+ * the first admin request.
+ */
+export function assertProductionSecrets(): void {
+  if (!isProductionRuntime()) return;
+  // Access getters so missing values throw immediately.
+  void config.adminPassword;
+  void config.sessionSecret;
+  void config.databaseUrl;
+}
 
 export const CATEGORIES = [
   "solution",

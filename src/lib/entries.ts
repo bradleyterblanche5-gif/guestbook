@@ -1,9 +1,17 @@
 import { and, asc, desc, eq, ilike, or, sql as dsql, type SQL } from "drizzle-orm";
 import slugify from "slugify";
 import { entries, type Entry, type NewEntry } from "@/db/schema";
+import { config } from "@/lib/config";
 import { db } from "@/lib/db";
 import { contentHash } from "@/lib/hash";
 import type { CreateEntryInput, ListEntriesQuery } from "@/lib/validation";
+
+/** Public surfaces exclude fixtures in production (admin still sees them). */
+function applyPublicFixtureFilter(conditions: SQL[]): void {
+  if (config.hideFixturesFromPublic) {
+    conditions.push(eq(entries.isFixture, false));
+  }
+}
 
 export function publicEntryFields(entry: Entry) {
   return {
@@ -86,10 +94,17 @@ export async function createPendingEntry(input: CreateEntryInput) {
   }
 }
 
-function buildFilters(query: ListEntriesQuery, status: "approved" | "pending" | "all" = "approved") {
+function buildFilters(
+  query: ListEntriesQuery,
+  status: "approved" | "pending" | "all" = "approved",
+  opts: { publicSurface?: boolean } = {},
+) {
   const conditions: SQL[] = [];
   if (status !== "all") {
     conditions.push(eq(entries.status, status));
+  }
+  if (opts.publicSurface) {
+    applyPublicFixtureFilter(conditions);
   }
   if (query.q) {
     const pattern = `%${query.q}%`;
@@ -116,7 +131,7 @@ function orderBy(sort: ListEntriesQuery["sort"]) {
 }
 
 export async function listPublicEntries(query: ListEntriesQuery) {
-  const where = buildFilters(query, "approved");
+  const where = buildFilters(query, "approved", { publicSurface: true });
   const offset = (query.page - 1) * query.limit;
   const rows = await db
     .select()
@@ -135,34 +150,44 @@ export async function listPublicEntries(query: ListEntriesQuery) {
 }
 
 export async function getApprovedBySlug(slug: string) {
+  const conditions: SQL[] = [
+    eq(entries.slug, slug),
+    eq(entries.status, "approved"),
+  ];
+  applyPublicFixtureFilter(conditions);
   const [entry] = await db
     .select()
     .from(entries)
-    .where(and(eq(entries.slug, slug), eq(entries.status, "approved")))
+    .where(and(...conditions))
     .limit(1);
   return entry ?? null;
 }
 
 export async function getApprovedById(id: string) {
+  const conditions: SQL[] = [
+    eq(entries.id, id),
+    eq(entries.status, "approved"),
+  ];
+  applyPublicFixtureFilter(conditions);
   const [entry] = await db
     .select()
     .from(entries)
-    .where(and(eq(entries.id, id), eq(entries.status, "approved")))
+    .where(and(...conditions))
     .limit(1);
   return entry ?? null;
 }
 
 export async function getRelated(entry: Entry, limit = 4) {
+  const conditions: SQL[] = [
+    eq(entries.status, "approved"),
+    eq(entries.category, entry.category),
+    dsql`${entries.id} <> ${entry.id}`,
+  ];
+  applyPublicFixtureFilter(conditions);
   const rows = await db
     .select()
     .from(entries)
-    .where(
-      and(
-        eq(entries.status, "approved"),
-        eq(entries.category, entry.category),
-        dsql`${entries.id} <> ${entry.id}`,
-      ),
-    )
+    .where(and(...conditions))
     .orderBy(desc(entries.createdAt))
     .limit(limit);
   return rows;
@@ -176,11 +201,27 @@ export async function listPending() {
     .orderBy(asc(entries.createdAt));
 }
 
+/**
+ * Admin-facing approved list (includes fixtures).
+ * For public sitemap / homepage, use listPublicApproved.
+ */
 export async function listApproved(limit = 50) {
   return db
     .select()
     .from(entries)
     .where(eq(entries.status, "approved"))
+    .orderBy(desc(entries.createdAt))
+    .limit(limit);
+}
+
+/** Approved entries for public surfaces (fixtures hidden in production). */
+export async function listPublicApproved(limit = 50) {
+  const conditions: SQL[] = [eq(entries.status, "approved")];
+  applyPublicFixtureFilter(conditions);
+  return db
+    .select()
+    .from(entries)
+    .where(and(...conditions))
     .orderBy(desc(entries.createdAt))
     .limit(limit);
 }
@@ -203,7 +244,7 @@ export async function setEntryStatus(
 }
 
 export async function recentApproved(limit = 6) {
-  return listApproved(limit);
+  return listPublicApproved(limit);
 }
 
 export async function countByStatus() {

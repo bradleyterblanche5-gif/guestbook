@@ -1,11 +1,11 @@
 import type { MetadataRoute } from "next";
 import { config } from "@/lib/config";
-import { listApproved } from "@/lib/entries";
+import { listPublicApproved } from "@/lib/entries";
 
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const approved = await listApproved(5000);
+  const approved = await listPublicApproved(5000);
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: `${config.siteUrl}/`, changeFrequency: "daily", priority: 1 },
     {

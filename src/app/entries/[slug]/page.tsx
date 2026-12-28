@@ -10,7 +10,7 @@ import {
   getRelated,
   publicEntryFields,
 } from "@/lib/entries";
-import { track, isLikelyCrawler } from "@/lib/analytics";
+import { trackPublicGet } from "@/lib/analytics";
 import { headers } from "next/headers";
 
 export const dynamic = "force-dynamic";
@@ -50,12 +50,7 @@ export default async function EntryPage({ params, searchParams }: Props) {
   if (!entry) notFound();
 
   const hdrs = await headers();
-  await track(
-    isLikelyCrawler(hdrs.get("user-agent"))
-      ? "likely_crawler_hits"
-      : "page_views",
-    "entry",
-  );
+  await trackPublicGet(hdrs.get("user-agent"), "entry", "page");
 
   if (format === "json") {
     return (

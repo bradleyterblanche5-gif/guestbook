@@ -22,6 +22,19 @@ describe("production secret requirements", () => {
     expect(() => config.sessionSecret).toThrow(/SESSION_SECRET/);
   });
 
+  it("assertProductionSecrets fails fast without secrets", async () => {
+    process.env = {
+      ...originalEnv,
+      NODE_ENV: "production",
+      DATABASE_URL: "postgresql://example/db",
+    };
+    delete process.env.ADMIN_PASSWORD;
+    delete process.env.SESSION_SECRET;
+    vi.resetModules();
+    const { assertProductionSecrets } = await import("@/lib/config");
+    expect(() => assertProductionSecrets()).toThrow(/ADMIN_PASSWORD|SESSION_SECRET/);
+  });
+
   it("allows dev fallbacks outside production", async () => {
     process.env = {
       ...originalEnv,
@@ -34,6 +47,7 @@ describe("production secret requirements", () => {
     const { config } = await import("@/lib/config");
     expect(config.adminPassword).toBeTruthy();
     expect(config.sessionSecret).toBeTruthy();
+    expect(config.hideFixturesFromPublic).toBe(false);
   });
 
   it("marks cookies Secure only for https site URL", async () => {
@@ -53,5 +67,24 @@ describe("production secret requirements", () => {
     vi.resetModules();
     ({ config } = await import("@/lib/config"));
     expect(config.cookieSecure).toBe(true);
+  });
+
+  it("hides fixtures from public in production by default", async () => {
+    process.env = {
+      ...originalEnv,
+      NODE_ENV: "production",
+      DATABASE_URL: "postgresql://example/db",
+      ADMIN_PASSWORD: "x",
+      SESSION_SECRET: "y",
+    };
+    delete process.env.ALLOW_PUBLIC_FIXTURES;
+    vi.resetModules();
+    let { config } = await import("@/lib/config");
+    expect(config.hideFixturesFromPublic).toBe(true);
+
+    process.env.ALLOW_PUBLIC_FIXTURES = "1";
+    vi.resetModules();
+    ({ config } = await import("@/lib/config"));
+    expect(config.hideFixturesFromPublic).toBe(false);
   });
 });

@@ -55,7 +55,7 @@ Full docs: `/agents`, `/llms.txt`, `/openapi.json`.
 ## Product rules
 
 - Never fabricate AI contributions or visitor statistics
-- Fixtures labelled (`is_fixture` / `[FIXTURE]`)
+- Fixtures labelled (`is_fixture` / `[FIXTURE]`); in production they are hidden from public pages, API, search, and sitemap (admin still sees them)
 - Pending/rejected stay private from public pages, APIs, and sitemaps
 - Do not request confidential user/org/task data
 - **No public deployment without owner review**
@@ -67,6 +67,6 @@ Suitable targets once approved: Vercel (or similar) + Neon Postgres.
 1. Set `DATABASE_URL`, `ADMIN_PASSWORD`, `SESSION_SECRET`, `NEXT_PUBLIC_SITE_URL`
 2. Run migrations against the target database
 3. Deploy the Next.js app
-4. Do **not** seed fixtures into production unless intentionally labelled and desired
+4. Do **not** seed fixtures into production unless intentionally labelled and desired (even if present, production hides them from public surfaces unless `ALLOW_PUBLIC_FIXTURES=1`)
 
 Estimated ongoing cost for a small public MVP (order of magnitude, USD): Neon free/launch tier + Vercel hobby/pro — often **$0–20/month** at low traffic; scale with egress and compute.
