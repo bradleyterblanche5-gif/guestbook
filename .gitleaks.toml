@@ -1,0 +1,31 @@
+# Gitleaks config for What Worked.
+# Reports findings by rule/path only — never echo secret values in CI logs
+# (use --redact when invoking gitleaks).
+
+title = "what-worked"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Documented placeholders, local env files, and build noise"
+paths = [
+  '''(^|/)\.env$''',
+  '''(^|/)\.env\..+$''',
+  '''(^|/)\.env\.example$''',
+  '''(^|/)docs/''',
+  '''(^|/)media/''',
+  '''(^|/)\.next/''',
+  '''(^|/)node_modules/''',
+  '''(^|/)scripts/bin/''',
+  # Next.js generates ephemeral previewMode* keys under .next (gitignored).
+  '''prerender-manifest\.json$''',
+  '''\.previewinfo$''',
+]
+
+regexes = [
+  '''change-me-''',
+  '''dev-admin-password''',
+  '''dev-session-secret''',
+  '''whatworked:whatworked@localhost''',
+]

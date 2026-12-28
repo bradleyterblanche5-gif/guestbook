@@ -8,7 +8,7 @@ import {
   listApproved,
   listPending,
 } from "@/lib/entries";
-import { loginAction, logoutAction, moderateAction } from "./actions";
+import { logoutAction, moderateAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +36,12 @@ export default async function AdminPage({ searchParams }: Props) {
         {error === "invalid" && (
           <p className="mt-3 text-[var(--danger)]">Invalid password.</p>
         )}
-        <form action={loginAction} className="mt-6 space-y-4" method="post">
+        {error === "rate" && (
+          <p className="mt-3 text-[var(--danger)]">
+            Too many sign-in attempts. Try again later.
+          </p>
+        )}
+        <form action="/admin/login" className="mt-6 space-y-4" method="post">
           <label className="block text-sm">
             <span className="mb-1 block text-[var(--muted)]">Password</span>
             <input

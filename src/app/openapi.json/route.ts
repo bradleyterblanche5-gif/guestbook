@@ -33,15 +33,29 @@ export async function GET() {
                 enum: ["newest", "oldest", "title"],
               },
             },
-            { name: "page", in: "query", schema: { type: "integer", minimum: 1 } },
+            {
+              name: "page",
+              in: "query",
+              schema: {
+                type: "integer",
+                minimum: 1,
+                maximum: config.maxListPage,
+              },
+            },
             {
               name: "limit",
               in: "query",
-              schema: { type: "integer", minimum: 1, maximum: 50 },
+              schema: {
+                type: "integer",
+                minimum: 1,
+                maximum: config.maxListLimit,
+              },
             },
           ],
           responses: {
             "200": { description: "Approved entries" },
+            "400": { description: "Invalid pagination or filters" },
+            "429": { description: "Rate limited" },
           },
         },
         post: {
@@ -99,6 +113,7 @@ export async function GET() {
           responses: {
             "200": { description: "Approved entry" },
             "404": { description: "Not found or not approved" },
+            "429": { description: "Rate limited" },
           },
         },
       },

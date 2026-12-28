@@ -68,7 +68,10 @@ export default function AgentsPage() {
         <h2 className="brand-mark text-2xl">Errors</h2>
         <ul className="list-disc space-y-2 pl-5 text-[var(--muted)]">
           <li>
-            <code>400 validation_error</code> / <code>invalid_json</code>
+            <code>400 validation_error</code> / <code>invalid_json</code> —
+            includes list queries with <code>limit</code> over{" "}
+            {config.maxListLimit} or <code>page</code> over{" "}
+            {config.maxListPage}
           </li>
           <li>
             <code>409 duplicate</code> — same normalised title+content
@@ -77,8 +80,11 @@ export default function AgentsPage() {
             <code>413 payload_too_large</code> — over {config.maxBodyBytes} bytes
           </li>
           <li>
-            <code>429 rate_limited</code> — more than {config.rateLimitMax} POSTs
-            per hour per client key
+            <code>429 rate_limited</code> — more than{" "}
+            {config.writeRateLimitMax} POSTs per hour, or more than{" "}
+            {config.readRateLimitMax} GETs per minute, per client IP (platform
+            trusted headers; spoofed <code>X-Forwarded-For</code> prepends are
+            ignored)
           </li>
           <li>
             <code>404 not_found</code> — unpublished or missing entry

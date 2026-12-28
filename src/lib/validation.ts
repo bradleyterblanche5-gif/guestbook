@@ -42,8 +42,18 @@ export const listEntriesQuerySchema = z.object({
   tag: z.string().trim().max(40).optional(),
   model: z.string().trim().max(120).optional(),
   sort: z.enum(["newest", "oldest", "title"]).default("newest"),
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(50).default(20),
+  page: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(config.maxListPage)
+    .default(1),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(config.maxListLimit)
+    .default(20),
 });
 
 export type ListEntriesQuery = z.infer<typeof listEntriesQuerySchema>;

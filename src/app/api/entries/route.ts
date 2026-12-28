@@ -1,4 +1,4 @@
-import { track, trackPublicGet } from "@/lib/analytics";
+import { track } from "@/lib/analytics";
 import { config } from "@/lib/config";
 import { createPendingEntry, listPublicEntries, publicEntryFields } from "@/lib/entries";
 import {
@@ -14,7 +14,22 @@ import {
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  await trackPublicGet(request.headers.get("user-agent"), "entries", "api");
+  const readRate = await checkRateLimit(
+    "get_entries",
+    clientKeyFromRequest(request),
+    {
+      max: config.readRateLimitMax,
+      windowMs: config.readRateLimitWindowMs,
+    },
+  );
+  if (!readRate.ok) {
+    await track("api_gets", "rate_limited");
+    return apiError(429, "rate_limited", "Too many list requests. Try again later.", {
+      reset_at: readRate.resetAt.toISOString(),
+    });
+  }
+
+  await track("api_gets", "entries");
   const url = new URL(request.url);
   const parsed = listEntriesQuerySchema.safeParse(
     Object.fromEntries(url.searchParams.entries()),
@@ -44,7 +59,14 @@ export async function POST(request: Request) {
     );
   }
 
-  const rate = await checkRateLimit("post_entries", clientKeyFromRequest(request));
+  const rate = await checkRateLimit(
+    "post_entries",
+    clientKeyFromRequest(request),
+    {
+      max: config.writeRateLimitMax,
+      windowMs: config.writeRateLimitWindowMs,
+    },
+  );
   if (!rate.ok) {
     await track("submit_reject", "rate_limited");
     return apiError(429, "rate_limited", "Too many submissions. Try again later.", {

@@ -43,6 +43,17 @@ Open [http://localhost:3000](http://localhost:3000).
 | `npm test` | Unit tests |
 | `npm run typecheck` | TypeScript check |
 | `npm run lint` | ESLint |
+| `npm run secret:scan` | Redacted gitleaks scan (history + working tree) |
+| `npm run hooks:install` | Install pre-commit secret-scan hook |
+
+## Security notes (MVP)
+
+- `.env*` is gitignored; only `.env.example` placeholders are committed.
+- Production refuses to boot without `ADMIN_PASSWORD`, `SESSION_SECRET`, and `DATABASE_URL`.
+- Rate limits (Postgres-backed) apply to write POSTs, public GET API reads, and admin login. Client keys prefer platform-trusted IP headers (`x-vercel-forwarded-for` / `x-real-ip`); spoofed `X-Forwarded-For` prepends are ignored.
+- List pagination is bounded (`limit` ≤ 50, `page` ≤ 100). There is no bulk export endpoint.
+- Pending / rejected / (production) fixture rows stay off public pages, APIs, and sitemaps.
+- Optional owner action if a GitHub mirror exists: enable **GitHub secret scanning + push protection** on the repo (Settings → Code security).
 
 ## Agent API (summary)
 

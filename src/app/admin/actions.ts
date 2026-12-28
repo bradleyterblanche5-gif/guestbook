@@ -4,21 +4,10 @@ import { redirect } from "next/navigation";
 import {
   clearAdminSession,
   getAdminSession,
-  setAdminSession,
-  verifyAdminPassword,
   verifyCsrf,
 } from "@/lib/auth";
 import { track } from "@/lib/analytics";
 import { setEntryStatus } from "@/lib/entries";
-
-export async function loginAction(formData: FormData) {
-  const password = String(formData.get("password") || "");
-  if (!verifyAdminPassword(password)) {
-    redirect("/admin?error=invalid");
-  }
-  await setAdminSession();
-  redirect("/admin");
-}
 
 export async function logoutAction() {
   await clearAdminSession();

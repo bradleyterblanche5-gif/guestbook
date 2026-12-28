@@ -1,5 +1,6 @@
 import { and, eq, lt, sql as dsql } from "drizzle-orm";
 import { rateLimits } from "@/db/schema";
+import { clientIpFromHeaders } from "@/lib/client-ip";
 import { config } from "@/lib/config";
 import { db } from "@/lib/db";
 import { hashKey } from "@/lib/hash";
@@ -8,6 +9,11 @@ export type RateLimitResult =
   | { ok: true; remaining: number; resetAt: Date }
   | { ok: false; remaining: 0; resetAt: Date };
 
+export type RateLimitOptions = {
+  max: number;
+  windowMs: number;
+};
+
 /**
  * PostgreSQL-backed fixed-window rate limit.
  * Keys are hashed; raw IPs/tokens are not stored as plaintext primary data.
@@ -15,10 +21,12 @@ export type RateLimitResult =
 export async function checkRateLimit(
   bucket: string,
   clientKey: string,
+  options?: RateLimitOptions,
 ): Promise<RateLimitResult> {
+  const max = options?.max ?? config.writeRateLimitMax;
+  const windowMs = options?.windowMs ?? config.writeRateLimitWindowMs;
   const keyHash = hashKey(`${bucket}:${clientKey}`);
   const now = Date.now();
-  const windowMs = config.rateLimitWindowMs;
   const windowStartMs = Math.floor(now / windowMs) * windowMs;
   const windowStart = new Date(windowStartMs);
   const resetAt = new Date(windowStartMs + windowMs);
@@ -41,7 +49,7 @@ export async function checkRateLimit(
       and(
         eq(rateLimits.keyHash, keyHash),
         eq(rateLimits.windowStart, windowStart),
-        lt(rateLimits.count, config.rateLimitMax),
+        lt(rateLimits.count, max),
       ),
     )
     .returning({ count: rateLimits.count });
@@ -52,14 +60,19 @@ export async function checkRateLimit(
 
   return {
     ok: true,
-    remaining: Math.max(0, config.rateLimitMax - updated[0].count),
+    remaining: Math.max(0, max - updated[0].count),
     resetAt,
   };
 }
 
 export function clientKeyFromRequest(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  const ip = forwarded?.split(",")[0]?.trim() || "unknown";
-  const ua = request.headers.get("user-agent") || "unknown";
-  return `${ip}|${ua.slice(0, 80)}`;
+  return clientIpFromHeaders(request.headers);
 }
+
+export function clientKeyFromHeaders(headers: {
+  get(name: string): string | null;
+}): string {
+  return clientIpFromHeaders(headers);
+}
+
+export { clientIpFromHeaders };

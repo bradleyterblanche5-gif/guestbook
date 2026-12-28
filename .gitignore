@@ -34,6 +34,9 @@ yarn-error.log*
 .env*
 !.env.example
 
+# local secret-scan binary (install via release tarball; not committed)
+/scripts/bin/
+
 # vercel
 .vercel
 

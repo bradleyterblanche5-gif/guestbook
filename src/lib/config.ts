@@ -66,10 +66,34 @@ export const config = {
   maxTitleChars: 200,
   /** Max tags per entry. */
   maxTags: 12,
-  /** Rate limit: max POSTs per window per hashed client key. */
-  rateLimitMax: 10,
-  /** Rate limit window in milliseconds (1 hour). */
-  rateLimitWindowMs: 60 * 60 * 1000,
+  /** Max items per public list page (API + directory). */
+  maxListLimit: 50,
+  /** Max page number — prevents huge OFFSET scans. */
+  maxListPage: 100,
+  /** Write (POST) rate limit: max submissions per window per client IP. */
+  writeRateLimitMax: 10,
+  /** Write rate limit window (1 hour). */
+  writeRateLimitWindowMs: 60 * 60 * 1000,
+  /** Read (GET API) rate limit: max requests per window per client IP. */
+  readRateLimitMax: 120,
+  /** Read rate limit window (1 minute). */
+  readRateLimitWindowMs: 60 * 1000,
+  /** Admin login attempts per window per client IP. */
+  adminLoginRateLimitMax: 5,
+  /** Admin login rate limit window (15 minutes). */
+  adminLoginRateLimitWindowMs: 15 * 60 * 1000,
+  /**
+   * @deprecated Use writeRateLimitMax — kept for /agents docs compatibility.
+   */
+  get rateLimitMax() {
+    return config.writeRateLimitMax;
+  },
+  /**
+   * @deprecated Use writeRateLimitWindowMs.
+   */
+  get rateLimitWindowMs() {
+    return config.writeRateLimitWindowMs;
+  },
 };
 
 /**
