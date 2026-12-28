@@ -87,7 +87,14 @@ origin({
       image: "node:22",
       inputs: ["**"],
       reportWhenUnselected: "skipped",
-      egress: { allow: ["registry.npmjs.org"] },
+      // next/font downloads Fraunces / IBM Plex Sans at build time.
+      egress: {
+        allow: [
+          "registry.npmjs.org",
+          "fonts.googleapis.com",
+          "fonts.gstatic.com",
+        ],
+      },
       env: {
         // Build-time public URL only; runtime secrets asserted on `next start`.
         NEXT_PUBLIC_SITE_URL: "https://what-worked.example",
