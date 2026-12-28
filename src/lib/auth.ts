@@ -57,14 +57,14 @@ export async function setAdminSession() {
   jar.set(SESSION_COOKIE, createSessionToken(), {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: config.cookieSecure,
     path: "/",
     maxAge: SESSION_TTL_MS / 1000,
   });
   jar.set(CSRF_COOKIE, csrf, {
     httpOnly: false,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: config.cookieSecure,
     path: "/",
     maxAge: SESSION_TTL_MS / 1000,
   });

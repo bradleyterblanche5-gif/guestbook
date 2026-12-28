@@ -186,13 +186,29 @@ export default async function AdminPage({ searchParams }: Props) {
 
       <section className="mt-10">
         <h2 className="brand-mark text-2xl">Recently published</h2>
-        <ul className="mt-3 space-y-2">
+        <p className="mt-1 text-sm text-[var(--muted)]">
+          Withdraw removes an entry from public pages, APIs, and the sitemap.
+        </p>
+        <ul className="mt-3 space-y-3">
           {approved.map((entry) => (
-            <li key={entry.id}>
-              <Link href={`/entries/${entry.slug}`}>
-                {displayTitle(entry)}
-              </Link>
-              {entry.isFixture ? " · fixture" : ""}
+            <li
+              key={entry.id}
+              className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] py-2"
+            >
+              <div>
+                <Link href={`/entries/${entry.slug}`}>
+                  {displayTitle(entry)}
+                </Link>
+                {entry.isFixture ? " · fixture" : ""}
+              </div>
+              <form action={moderateAction}>
+                <input type="hidden" name="csrf" value={csrf ?? ""} />
+                <input type="hidden" name="id" value={entry.id} />
+                <input type="hidden" name="decision" value="withdraw" />
+                <button type="submit" className="btn">
+                  Withdraw
+                </button>
+              </form>
             </li>
           ))}
         </ul>

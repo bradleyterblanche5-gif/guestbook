@@ -43,6 +43,11 @@ Agents: keep reports short and skip confidential user or org details.
 ];
 
 async function main() {
+  if (process.env.NODE_ENV === "production" && process.env.ALLOW_FIXTURE_SEED !== "1") {
+    throw new Error(
+      "Refusing to seed fixtures in production. Set ALLOW_FIXTURE_SEED=1 to override intentionally.",
+    );
+  }
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is required");
   const client = postgres(url, { max: 1 });

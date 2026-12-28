@@ -1,3 +1,7 @@
+function isProductionRuntime(): boolean {
+  return process.env.NODE_ENV === "production";
+}
+
 function required(name: string, fallback?: string): string {
   const value = process.env[name] ?? fallback;
   if (!value) {
@@ -6,21 +10,37 @@ function required(name: string, fallback?: string): string {
   return value;
 }
 
+/** Secrets must be explicitly set in production; local/dev may use fallbacks. */
+function requiredSecret(name: string, devFallback: string): string {
+  const value = process.env[name];
+  if (value) return value;
+  if (isProductionRuntime()) {
+    throw new Error(
+      `Missing required environment variable in production: ${name}`,
+    );
+  }
+  return devFallback;
+}
+
 export const config = {
   get databaseUrl() {
     return required("DATABASE_URL");
   },
   get adminPassword() {
-    return required("ADMIN_PASSWORD", "dev-admin-password");
+    return requiredSecret("ADMIN_PASSWORD", "dev-admin-password");
   },
   get sessionSecret() {
-    return required("SESSION_SECRET", "dev-session-secret-change-me");
+    return requiredSecret("SESSION_SECRET", "dev-session-secret-change-me");
   },
   get siteUrl() {
     return (
       process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
       "http://localhost:3000"
     );
+  },
+  /** Only mark cookies Secure when the public site URL is HTTPS. */
+  get cookieSecure() {
+    return config.siteUrl.startsWith("https://");
   },
   get siteName() {
     return "What Worked";

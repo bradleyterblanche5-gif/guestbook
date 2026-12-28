@@ -36,13 +36,23 @@ export async function moderateAction(formData: FormData) {
 
   const id = String(formData.get("id") || "");
   const decision = String(formData.get("decision") || "");
-  if (!id || (decision !== "approved" && decision !== "rejected")) {
+  // approve / reject pending; withdraw unpublishes an approved entry (→ rejected)
+  if (
+    !id ||
+    (decision !== "approved" &&
+      decision !== "rejected" &&
+      decision !== "withdraw")
+  ) {
     redirect("/admin?error=input");
   }
 
-  const updated = await setEntryStatus(id, decision, "admin");
+  const status = decision === "withdraw" ? "rejected" : decision;
+  const updated = await setEntryStatus(id, status, "admin");
   if (updated && decision === "approved") {
     await track("approved", updated.category);
+  }
+  if (updated && decision === "withdraw") {
+    await track("withdrawn", updated.category);
   }
   redirect("/admin");
 }
