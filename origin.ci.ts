@@ -16,8 +16,13 @@ origin({
       // Whole-repo checkout so history scan sees commits.
       inputs: ["**"],
       reportWhenUnselected: "skipped",
+      // GitHub release downloads 302 to release-assets.githubusercontent.com.
       egress: {
-        allow: ["github.com", "objects.githubusercontent.com"],
+        allow: [
+          "github.com",
+          "objects.githubusercontent.com",
+          "release-assets.githubusercontent.com",
+        ],
       },
       steps: [
         "curl -sSL -o /tmp/gitleaks.tgz https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz",
