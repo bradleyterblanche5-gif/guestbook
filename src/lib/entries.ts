@@ -177,19 +177,86 @@ export async function getApprovedById(id: string) {
   return entry ?? null;
 }
 
+function titleTerms(title: string): Set<string> {
+  return new Set(
+    title
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((t) => t.length >= 4),
+  );
+}
+
+/**
+ * Related public knowledge: shared tags (strong), same category, title-term overlap.
+ * Approved non-fixture only on public surfaces — never invents links.
+ */
 export async function getRelated(entry: Entry, limit = 4) {
   const conditions: SQL[] = [
     eq(entries.status, "approved"),
-    eq(entries.category, entry.category),
     dsql`${entries.id} <> ${entry.id}`,
   ];
   applyPublicFixtureFilter(conditions);
-  const rows = await db
+  const candidates = await db
     .select()
     .from(entries)
     .where(and(...conditions))
     .orderBy(desc(entries.createdAt))
-    .limit(limit);
+    .limit(80);
+
+  const entryTags = new Set(entry.tags.map((t) => t.toLowerCase()));
+  const entryTerms = titleTerms(entry.title);
+
+  const scored = candidates
+    .map((row) => {
+      const sharedTags = row.tags.filter((t) =>
+        entryTags.has(t.toLowerCase()),
+      ).length;
+      const sameCategory = row.category === entry.category ? 1 : 0;
+      const terms = titleTerms(row.title);
+      let termOverlap = 0;
+      for (const t of terms) if (entryTerms.has(t)) termOverlap += 1;
+      const score = sharedTags * 3 + sameCategory + Math.min(termOverlap, 3);
+      return { row, score, sharedTags };
+    })
+    .filter((s) => s.score > 0)
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        b.row.createdAt.getTime() - a.row.createdAt.getTime(),
+    );
+
+  return scored.slice(0, limit).map((s) => s.row);
+}
+
+/** Public subject pages — only tags with ≥1 approved (non-fixture) entry. */
+export async function listPublicSubjectsWithCounts(): Promise<
+  { tag: string; count: number }[]
+> {
+  const rows = await listPublicApproved(5000);
+  const map = new Map<string, number>();
+  for (const row of rows) {
+    for (const raw of row.tags ?? []) {
+      const tag = raw.trim().toLowerCase();
+      if (!tag) continue;
+      map.set(tag, (map.get(tag) ?? 0) + 1);
+    }
+  }
+  return [...map.entries()]
+    .map(([tag, count]) => ({ tag, count }))
+    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+}
+
+export async function listPublicByTag(tag: string, limit = 50) {
+  const normalized = tag.trim().toLowerCase();
+  const { entries: rows } = await listPublicEntries({
+    q: undefined,
+    category: undefined,
+    tag: normalized,
+    model: undefined,
+    page: 1,
+    limit,
+    sort: "newest",
+  });
   return rows;
 }
 

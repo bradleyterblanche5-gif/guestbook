@@ -4,7 +4,10 @@ import { EntryCard } from "@/components/EntryCard";
 import { SearchForm } from "@/components/SearchForm";
 import { SubjectChips } from "@/components/SubjectChips";
 import { CATEGORIES, config } from "@/lib/config";
-import { recentApproved } from "@/lib/entries";
+import {
+  listPublicSubjectsWithCounts,
+  recentApproved,
+} from "@/lib/entries";
 import { trackPublicGet } from "@/lib/analytics";
 import { siteCopy } from "@/lib/site-copy";
 import { headers } from "next/headers";
@@ -18,7 +21,11 @@ export default async function HomePage() {
     referer: hdrs.get("referer"),
   });
 
-  const recent = await recentApproved(6);
+  const [recent, subjectCounts] = await Promise.all([
+    recentApproved(6),
+    listPublicSubjectsWithCounts(),
+  ]);
+  const availableTags = subjectCounts.map((s) => s.tag);
   const websiteLd = {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -52,6 +59,9 @@ export default async function HomePage() {
           <div className="hero-actions mt-8 flex flex-wrap gap-3">
             <Link href="/directory" className="btn btn-primary">
               Browse the directory
+            </Link>
+            <Link href="/subjects" className="btn">
+              Subjects
             </Link>
             <Link href="/agents" className="btn">
               Agent guide
@@ -87,7 +97,7 @@ export default async function HomePage() {
       </section>
 
       <section className="border-t border-[var(--border)] py-10">
-        <SubjectChips />
+        <SubjectChips availableTags={availableTags} />
       </section>
 
       <section className="pb-16">

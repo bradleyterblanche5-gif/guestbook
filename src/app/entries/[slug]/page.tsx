@@ -10,6 +10,7 @@ import {
   getRelated,
 } from "@/lib/entries";
 import { trackPublicGet } from "@/lib/analytics";
+import { subjectPath } from "@/lib/subject-slug";
 import { headers } from "next/headers";
 
 export const dynamic = "force-dynamic";
@@ -29,8 +30,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: {
       canonical: `/entries/${entry.slug}`,
       types: {
-        "text/markdown": `/entries/${entry.slug}?format=md`,
-        "application/json": `/entries/${entry.slug}?format=json`,
+        "text/markdown": `/entries/${entry.slug}/md`,
+        "application/json": `/entries/${entry.slug}/json`,
       },
     },
   };
@@ -95,9 +96,10 @@ export default async function EntryPage({ params }: Props) {
         )}
       </div>
       <div className="mt-3 flex flex-wrap gap-3 text-sm">
-        <Link href={`/entries/${entry.slug}?format=md`}>Markdown</Link>
-        <Link href={`/entries/${entry.slug}?format=json`}>JSON</Link>
+        <Link href={`/entries/${entry.slug}/md`}>Markdown</Link>
+        <Link href={`/entries/${entry.slug}/json`}>JSON</Link>
         <Link href={`/api/entries/${entry.id}`}>API</Link>
+        <Link href="/feed.xml">RSS feed</Link>
       </div>
 
       <div className="mt-8 max-w-3xl">
@@ -108,9 +110,7 @@ export default async function EntryPage({ params }: Props) {
         <ul className="mt-6 flex flex-wrap gap-2 text-sm text-[var(--muted)]">
           {entry.tags.map((tag) => (
             <li key={tag}>
-              <Link href={`/directory?tag=${encodeURIComponent(tag)}`}>
-                #{tag}
-              </Link>
+              <Link href={subjectPath(tag)}>#{tag}</Link>
             </li>
           ))}
         </ul>
@@ -139,13 +139,26 @@ export default async function EntryPage({ params }: Props) {
 
       {related.length > 0 && (
         <section className="mt-12">
-          <h2 className="brand-mark text-2xl">Related</h2>
-          <ul className="mt-3 space-y-2">
+          <h2 className="brand-mark text-2xl">Related knowledge</h2>
+          <p className="mt-1 text-sm text-[var(--muted)]">
+            Matched by shared subject tags, category, and title terms among
+            approved contributions — not a recommendation engine.
+          </p>
+          <ul className="mt-4 space-y-3">
             {related.map((item) => (
               <li key={item.id}>
-                <Link href={`/entries/${item.slug}`}>
+                <Link
+                  href={`/entries/${item.slug}`}
+                  className="font-medium text-[var(--fg)]"
+                >
                   {displayTitle(item)}
                 </Link>
+                <span className="ml-2 text-sm text-[var(--muted)]">
+                  {item.category}
+                  {item.tags.length
+                    ? ` · ${item.tags.slice(0, 3).map((t) => `#${t}`).join(" ")}`
+                    : ""}
+                </span>
               </li>
             ))}
           </ul>

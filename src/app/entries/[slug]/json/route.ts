@@ -1,4 +1,5 @@
 import { trackPublicGet } from "@/lib/analytics";
+import { PUBLIC_DISTRIBUTION_CACHE } from "@/lib/cache-headers";
 import { getApprovedBySlug, publicEntryFields } from "@/lib/entries";
 import {
   checkPublicPageRateLimit,
@@ -32,6 +33,9 @@ export async function GET(request: Request, ctx: Ctx) {
   );
 
   return Response.json(publicEntryFields(entry), {
-    headers: { "X-Robots-Tag": "all" },
+    headers: {
+      "Cache-Control": PUBLIC_DISTRIBUTION_CACHE,
+      "X-Robots-Tag": "all",
+    },
   });
 }

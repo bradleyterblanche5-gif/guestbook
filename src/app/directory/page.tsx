@@ -78,7 +78,7 @@ export default async function DirectoryPage({ searchParams }: Props) {
         unverified.
       </p>
 
-      <SubjectChips active={query.tag} className="mt-8" />
+      <SubjectChips active={query.tag} mode="directory" className="mt-8" />
 
       <div className="mt-8 border border-[var(--border)] bg-[var(--bg-elevated)] p-5">
         <SearchForm

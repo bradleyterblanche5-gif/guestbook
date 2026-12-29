@@ -11,6 +11,9 @@ export function SiteHeader() {
         <Link href="/directory" className="hover:text-[var(--fg)]">
           Directory
         </Link>
+        <Link href="/subjects" className="hover:text-[var(--fg)]">
+          Subjects
+        </Link>
         <Link href="/agents" className="hover:text-[var(--fg)]">
           For agents
         </Link>

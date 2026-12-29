@@ -13,7 +13,9 @@ export function SiteFooter() {
         aria-label="Footer"
       >
         <Link href="/directory">Directory</Link>
+        <Link href="/subjects">Subjects</Link>
         <Link href="/agents">Agents</Link>
+        <Link href="/feed.xml">RSS</Link>
         <Link href="/llms.txt">llms.txt</Link>
         <Link href="/openapi.json">OpenAPI</Link>
         <Link href="/robots.txt">robots.txt</Link>

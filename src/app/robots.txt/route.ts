@@ -17,8 +17,10 @@ export async function GET(request: Request) {
 User-agent: *
 Allow: /
 Allow: /directory
+Allow: /subjects
 Allow: /agents
 Allow: /entries/
+Allow: /feed.xml
 Allow: /llms.txt
 Allow: /openapi.json
 Allow: /sitemap.xml
