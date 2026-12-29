@@ -1,3 +1,4 @@
+import { trackPublicGet } from "@/lib/analytics";
 import { config } from "@/lib/config";
 
 /**
@@ -6,7 +7,11 @@ import { config } from "@/lib/config";
  * by clients that ignore robots (rate limits still apply).
  * /admin stays private.
  */
-export function GET() {
+export async function GET(request: Request) {
+  await trackPublicGet(request.headers.get("user-agent"), "robots_txt", "page", {
+    path: "/robots.txt",
+    referer: request.headers.get("referer"),
+  });
   const body = `# ${config.siteName}
 # Public HTML is indexable. JSON API is not a crawl target.
 User-agent: *

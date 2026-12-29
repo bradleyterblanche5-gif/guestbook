@@ -263,3 +263,48 @@ export async function countByStatus() {
   for (const row of rows) map[row.status] = row.count;
   return map;
 }
+
+export async function countFixtures() {
+  const [row] = await db
+    .select({ count: dsql<number>`count(*)::int` })
+    .from(entries)
+    .where(eq(entries.isFixture, true));
+  return row?.count ?? 0;
+}
+
+export async function listRejected(limit = 50) {
+  return db
+    .select()
+    .from(entries)
+    .where(eq(entries.status, "rejected"))
+    .orderBy(desc(entries.reviewedAt))
+    .limit(limit);
+}
+
+export async function listFixtures(limit = 50) {
+  return db
+    .select()
+    .from(entries)
+    .where(eq(entries.isFixture, true))
+    .orderBy(desc(entries.createdAt))
+    .limit(limit);
+}
+
+export async function latestPendingAt(): Promise<Date | null> {
+  const [row] = await db
+    .select({ createdAt: entries.createdAt })
+    .from(entries)
+    .where(eq(entries.status, "pending"))
+    .orderBy(desc(entries.createdAt))
+    .limit(1);
+  return row?.createdAt ?? null;
+}
+
+export async function getEntryById(id: string) {
+  const [row] = await db
+    .select()
+    .from(entries)
+    .where(eq(entries.id, id))
+    .limit(1);
+  return row ?? null;
+}

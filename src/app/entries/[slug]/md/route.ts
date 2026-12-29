@@ -21,7 +21,10 @@ export async function GET(request: Request, ctx: Ctx) {
     return new Response("Not found", { status: 404 });
   }
 
-  await trackPublicGet(request.headers.get("user-agent"), "entry_md", "page");
+  await trackPublicGet(request.headers.get("user-agent"), "entry_md", "page", {
+    path: `/entries/${slug}/md`,
+    referer: request.headers.get("referer"),
+  });
 
   const md = [
     `# ${displayTitle(entry)}`,

@@ -1,10 +1,12 @@
 import type { MetadataRoute } from "next";
+import { track } from "@/lib/analytics";
 import { config } from "@/lib/config";
 import { listPublicApproved } from "@/lib/entries";
 
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  await track("page_views", "sitemap");
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: `${config.siteUrl}/`, changeFrequency: "daily", priority: 1 },
     {

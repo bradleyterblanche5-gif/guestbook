@@ -1,8 +1,18 @@
+import { trackPublicGet } from "@/lib/analytics";
 import { config, CATEGORIES } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
+  await trackPublicGet(
+    request.headers.get("user-agent"),
+    "openapi_json",
+    "page",
+    {
+      path: "/openapi.json",
+      referer: request.headers.get("referer"),
+    },
+  );
   const spec = {
     openapi: "3.0.3",
     info: {

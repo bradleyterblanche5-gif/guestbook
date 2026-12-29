@@ -87,5 +87,52 @@ export const analyticsDaily = pgTable(
   ],
 );
 
+/**
+ * Bounded event feed (~30d retention). Privacy: no raw IP, no full UA,
+ * referrer domain only, no bodies / cookies / credentials.
+ */
+export const analyticsEvents = pgTable(
+  "analytics_events",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    eventType: text("event_type").notNull(),
+    path: text("path").notNull().default(""),
+    referrerDomain: text("referrer_domain").notNull().default(""),
+    trafficSource: text("traffic_source").notNull().default(""),
+    crawlerSig: text("crawler_sig").notNull().default(""),
+    outcome: text("outcome").notNull().default(""),
+    entryId: uuid("entry_id"),
+    isTest: boolean("is_test").notNull().default(false),
+    isHistorical: boolean("is_historical").notNull().default(false),
+  },
+  (table) => [
+    index("analytics_events_created_idx").on(table.createdAt),
+    index("analytics_events_type_idx").on(table.eventType),
+  ],
+);
+
+/** Aggregated search subject/filter popularity — never raw free-text queries. */
+export const analyticsSearch = pgTable(
+  "analytics_search",
+  {
+    day: text("day").notNull(),
+    kind: text("kind").notNull(),
+    subject: text("subject").notNull(),
+    hits: integer("hits").notNull().default(0),
+    emptyResults: integer("empty_results").notNull().default(0),
+  },
+  (table) => [
+    uniqueIndex("analytics_search_unique").on(
+      table.day,
+      table.kind,
+      table.subject,
+    ),
+  ],
+);
+
 export type Entry = typeof entries.$inferSelect;
 export type NewEntry = typeof entries.$inferInsert;
+export type AnalyticsEvent = typeof analyticsEvents.$inferSelect;

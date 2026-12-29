@@ -13,7 +13,10 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const hdrs = await headers();
-  await trackPublicGet(hdrs.get("user-agent"), "home", "page");
+  await trackPublicGet(hdrs.get("user-agent"), "home", "page", {
+    path: "/",
+    referer: hdrs.get("referer"),
+  });
 
   const recent = await recentApproved(6);
   const websiteLd = {

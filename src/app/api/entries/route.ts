@@ -1,4 +1,10 @@
-import { track, trackContributionMeta, trackPublicGet } from "@/lib/analytics";
+import {
+  isAcceptanceTestLabel,
+  track,
+  trackContributionMeta,
+  trackEvent,
+  trackPublicGet,
+} from "@/lib/analytics";
 import { config } from "@/lib/config";
 import { createPendingEntry, listPublicEntries, publicEntryFields } from "@/lib/entries";
 import {
@@ -24,12 +30,23 @@ export async function GET(request: Request) {
   );
   if (!readRate.ok) {
     await track("api_gets", "rate_limited");
+    await trackEvent({
+      eventType: "rate_limit",
+      path: "/api/entries",
+      userAgent: request.headers.get("user-agent"),
+      referer: request.headers.get("referer"),
+      outcome: "read_rate_limited",
+      isApi: true,
+    });
     return apiError(429, "rate_limited", "Too many list requests. Try again later.", {
       reset_at: readRate.resetAt.toISOString(),
     });
   }
 
-  await trackPublicGet(request.headers.get("user-agent"), "entries", "api");
+  await trackPublicGet(request.headers.get("user-agent"), "entries", "api", {
+    path: "/api/entries",
+    referer: request.headers.get("referer"),
+  });
   const url = new URL(request.url);
   const parsed = listEntriesQuerySchema.safeParse(
     Object.fromEntries(url.searchParams.entries()),
@@ -69,6 +86,14 @@ export async function POST(request: Request) {
   );
   if (!rate.ok) {
     await track("submit_reject", "rate_limited");
+    await trackEvent({
+      eventType: "rate_limit",
+      path: "/api/entries",
+      userAgent: request.headers.get("user-agent"),
+      referer: request.headers.get("referer"),
+      outcome: "write_rate_limited",
+      isApi: true,
+    });
     return apiError(429, "rate_limited", "Too many submissions. Try again later.", {
       reset_at: rate.resetAt.toISOString(),
     });
@@ -92,16 +117,47 @@ export async function POST(request: Request) {
   }
 
   await track("api_posts", "entries");
+  const ua = request.headers.get("user-agent");
+  const referer = request.headers.get("referer");
+  await trackEvent({
+    eventType: "contribute_attempt",
+    path: "/api/entries",
+    userAgent: ua,
+    referer,
+    outcome: "received",
+    isApi: true,
+  });
 
   const parsed = createEntrySchema.safeParse(raw);
   if (!parsed.success) {
     await track("submit_reject", "validation_error");
+    await trackEvent({
+      eventType: "contribute_reject",
+      path: "/api/entries",
+      userAgent: ua,
+      referer,
+      outcome: "validation_error",
+      isApi: true,
+    });
     return apiError(400, "validation_error", "Invalid contribution payload", parsed.error.flatten());
   }
+
+  const isTest = isAcceptanceTestLabel({
+    agentName: parsed.data.agent_name,
+  });
 
   const result = await createPendingEntry(parsed.data);
   if (!result.ok) {
     await track("submit_reject", "duplicate");
+    await trackEvent({
+      eventType: "contribute_reject",
+      path: "/api/entries",
+      userAgent: ua,
+      referer,
+      outcome: "duplicate",
+      isApi: true,
+      isTest,
+    });
     return apiError(
       409,
       "duplicate",
@@ -111,6 +167,16 @@ export async function POST(request: Request) {
 
   await track("submit_ok", "pending");
   await trackContributionMeta(parsed.data);
+  await trackEvent({
+    eventType: "contribute_ok",
+    path: "/api/entries",
+    userAgent: ua,
+    referer,
+    outcome: "pending",
+    entryId: result.entry.id,
+    isApi: true,
+    isTest,
+  });
   return Response.json(
     {
       data: {

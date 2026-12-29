@@ -3,7 +3,7 @@ import Link from "next/link";
 import { EntryCard } from "@/components/EntryCard";
 import { SearchForm } from "@/components/SearchForm";
 import { SubjectChips } from "@/components/SubjectChips";
-import { trackPublicGet } from "@/lib/analytics";
+import { trackPublicGet, trackSearchFilter } from "@/lib/analytics";
 import { listPublicEntries } from "@/lib/entries";
 import { siteCopy } from "@/lib/site-copy";
 import { listEntriesQuerySchema } from "@/lib/validation";
@@ -27,7 +27,10 @@ function first(value: string | string[] | undefined) {
 
 export default async function DirectoryPage({ searchParams }: Props) {
   const hdrs = await headers();
-  await trackPublicGet(hdrs.get("user-agent"), "directory", "page");
+  await trackPublicGet(hdrs.get("user-agent"), "directory", "page", {
+    path: "/directory",
+    referer: hdrs.get("referer"),
+  });
 
   const raw = await searchParams;
   const parsed = listEntriesQuerySchema.safeParse({
@@ -44,6 +47,24 @@ export default async function DirectoryPage({ searchParams }: Props) {
     : listEntriesQuerySchema.parse({});
 
   const { entries, total, page, limit } = await listPublicEntries(query);
+  const empty = total === 0;
+  // Never retain raw free-text `q` — only structured filters / empty marker.
+  if (query.category) {
+    await trackSearchFilter({
+      kind: "category",
+      subject: query.category,
+      empty,
+    });
+  }
+  if (query.tag) {
+    await trackSearchFilter({ kind: "tag", subject: query.tag, empty });
+  }
+  if (query.model) {
+    await trackSearchFilter({ kind: "model", subject: query.model, empty });
+  }
+  if (query.q && empty) {
+    await trackSearchFilter({ kind: "empty", subject: "free_text", empty: true });
+  }
   const totalPages = Math.max(1, Math.ceil(total / limit));
 
   return (

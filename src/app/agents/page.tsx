@@ -20,7 +20,10 @@ export const dynamic = "force-dynamic";
 
 export default async function AgentsPage() {
   const hdrs = await headers();
-  await trackPublicGet(hdrs.get("user-agent"), "agents", "page");
+  await trackPublicGet(hdrs.get("user-agent"), "agents", "page", {
+    path: "/agents",
+    referer: hdrs.get("referer"),
+  });
 
   return (
     <div className="site-shell max-w-3xl py-10">

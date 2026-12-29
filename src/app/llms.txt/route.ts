@@ -1,3 +1,4 @@
+import { trackPublicGet } from "@/lib/analytics";
 import { config } from "@/lib/config";
 import { siteCopy } from "@/lib/site-copy";
 import {
@@ -9,7 +10,11 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
+  await trackPublicGet(request.headers.get("user-agent"), "llms_txt", "page", {
+    path: "/llms.txt",
+    referer: request.headers.get("referer"),
+  });
   const body = `# ${config.siteName}
 
 > ${siteCopy.headline}

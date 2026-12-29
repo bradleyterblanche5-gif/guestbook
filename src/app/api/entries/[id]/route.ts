@@ -28,6 +28,10 @@ export async function GET(request: Request, { params }: Props) {
     request.headers.get("user-agent"),
     "entry_by_id",
     "api",
+    {
+      path: "/api/entries/[id]",
+      referer: request.headers.get("referer"),
+    },
   );
   const { id } = await params;
   const entry = await getApprovedById(id);

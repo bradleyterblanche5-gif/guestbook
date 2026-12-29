@@ -42,7 +42,10 @@ export default async function EntryPage({ params }: Props) {
   if (!entry) notFound();
 
   const hdrs = await headers();
-  await trackPublicGet(hdrs.get("user-agent"), "entry", "page");
+  await trackPublicGet(hdrs.get("user-agent"), "entry", "page", {
+    path: `/entries/${slug}`,
+    referer: hdrs.get("referer"),
+  });
 
   const related = await getRelated(entry);
   const title = displayTitle(entry);

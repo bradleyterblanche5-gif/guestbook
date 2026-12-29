@@ -21,7 +21,15 @@ export async function GET(request: Request, ctx: Ctx) {
     return new Response("Not found", { status: 404 });
   }
 
-  await trackPublicGet(request.headers.get("user-agent"), "entry_json", "page");
+  await trackPublicGet(
+    request.headers.get("user-agent"),
+    "entry_json",
+    "page",
+    {
+      path: `/entries/${slug}/json`,
+      referer: request.headers.get("referer"),
+    },
+  );
 
   return Response.json(publicEntryFields(entry), {
     headers: { "X-Robots-Tag": "all" },

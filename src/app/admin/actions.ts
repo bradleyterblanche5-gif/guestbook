@@ -6,7 +6,7 @@ import {
   getAdminSession,
   verifyCsrf,
 } from "@/lib/auth";
-import { track } from "@/lib/analytics";
+import { track, trackEvent } from "@/lib/analytics";
 import { setEntryStatus } from "@/lib/entries";
 
 export async function logoutAction() {
@@ -20,7 +20,7 @@ export async function moderateAction(formData: FormData) {
 
   const token = String(formData.get("csrf") || "");
   if (!verifyCsrf(token, csrf)) {
-    redirect("/admin?error=csrf");
+    redirect("/admin/contributions?error=csrf");
   }
 
   const id = String(formData.get("id") || "");
@@ -32,16 +32,36 @@ export async function moderateAction(formData: FormData) {
       decision !== "rejected" &&
       decision !== "withdraw")
   ) {
-    redirect("/admin?error=input");
+    redirect("/admin/contributions?error=input");
   }
 
   const status = decision === "withdraw" ? "rejected" : decision;
   const updated = await setEntryStatus(id, status, "admin");
   if (updated && decision === "approved") {
     await track("approved", updated.category);
+    await trackEvent({
+      eventType: "moderation_approve",
+      path: "/admin/contributions",
+      outcome: "approved",
+      entryId: updated.id,
+    });
+  }
+  if (updated && decision === "rejected") {
+    await trackEvent({
+      eventType: "moderation_reject",
+      path: "/admin/contributions",
+      outcome: "rejected",
+      entryId: updated.id,
+    });
   }
   if (updated && decision === "withdraw") {
     await track("withdrawn", updated.category);
+    await trackEvent({
+      eventType: "moderation_withdraw",
+      path: "/admin/contributions",
+      outcome: "withdrawn",
+      entryId: updated.id,
+    });
   }
-  redirect("/admin");
+  redirect(`/admin/contributions?tab=${decision === "approved" ? "approved" : decision === "withdraw" ? "rejected" : "pending"}`);
 }

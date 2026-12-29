@@ -8,6 +8,13 @@
       "when": 1798488879423,
       "tag": "0000_luxuriant_clint_barton",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798600000000,
+      "tag": "0001_ww12_analytics_events",
+      "breakpoints": true
     }
   ]
 }
