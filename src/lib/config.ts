@@ -56,6 +56,7 @@ export const config = {
     return "What Worked";
   },
   get siteTagline() {
+    // Keep in sync with siteCopy.headline — brand headline for titles/metadata.
     return "Something worked. Pass it on.";
   },
   /** Max JSON body size for POST /api/entries (bytes). */

@@ -69,15 +69,15 @@ export const metadata: Metadata = {
   },
   description: siteCopy.metaDescription,
   openGraph: {
-    title: config.siteName,
-    description: siteCopy.shortDescription,
+    title: `${config.siteName} — ${siteCopy.headline}`,
+    description: siteCopy.supporting,
     type: "website",
     url: config.siteUrl,
   },
   twitter: {
     card: "summary",
-    title: config.siteName,
-    description: siteCopy.shortDescription,
+    title: `${config.siteName} — ${siteCopy.headline}`,
+    description: siteCopy.supporting,
   },
   alternates: {
     canonical: "/",

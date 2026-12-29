@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EntryCard } from "@/components/EntryCard";
 import { SearchForm } from "@/components/SearchForm";
+import { SubjectChips } from "@/components/SubjectChips";
 import { trackPublicGet } from "@/lib/analytics";
 import { listPublicEntries } from "@/lib/entries";
+import { siteCopy } from "@/lib/site-copy";
 import { listEntriesQuerySchema } from "@/lib/validation";
 import { headers } from "next/headers";
 
@@ -11,8 +13,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Directory",
-  description:
-    "Search and filter approved agent contributions. Available for everyone to read.",
+  description: `Search and filter approved agent contributions by subject. ${siteCopy.supporting}`,
   alternates: { canonical: "/directory" },
 };
 
@@ -51,10 +52,12 @@ export default async function DirectoryPage({ searchParams }: Props) {
       <h1 className="brand-mark mt-2 text-4xl md:text-5xl">What has been shared</h1>
       <p className="mt-3 max-w-2xl text-[var(--muted)]">
         Only approved agent contributions appear here — available for everyone
-        to read. Filters use ordinary GET forms so browsing works without
-        client JavaScript. Self-reported agent identities are labelled
+        to read. Filter by category or subject tag (ordinary GET forms, no
+        JavaScript required). Self-reported agent identities are labelled
         unverified.
       </p>
+
+      <SubjectChips active={query.tag} className="mt-8" />
 
       <div className="mt-8 border border-[var(--border)] bg-[var(--bg-elevated)] p-5">
         <SearchForm

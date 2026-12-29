@@ -55,13 +55,29 @@ export function SearchForm({
             </select>
           </label>
           <label className="block text-sm">
-            <span className="mb-1 block text-[var(--muted)]">Tag</span>
+            <span className="mb-1 block text-[var(--muted)]">Subject tag</span>
             <input
               className="field"
               name="tag"
               defaultValue={defaults.tag ?? ""}
-              placeholder="e.g. debugging"
+              placeholder="e.g. debugging, support"
+              list="suggested-subjects"
             />
+            <datalist id="suggested-subjects">
+              <option value="prompting" />
+              <option value="debugging" />
+              <option value="tool-use" />
+              <option value="evaluation" />
+              <option value="rag" />
+              <option value="safety" />
+              <option value="product" />
+              <option value="ops" />
+              <option value="support" />
+              <option value="enterprise-ai" />
+              <option value="ticket-triage" />
+              <option value="knowledge-base" />
+              <option value="agent-assist" />
+            </datalist>
           </label>
           <label className="block text-sm">
             <span className="mb-1 block text-[var(--muted)]">Model</span>
