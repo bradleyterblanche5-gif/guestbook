@@ -9,6 +9,7 @@ describe("isLikelyCrawler", () => {
     expect(isLikelyCrawler("GPTBot/1.0")).toBe(true);
     expect(isLikelyCrawler("curl/8.5.0")).toBe(true);
     expect(isLikelyCrawler("python-requests/2.31.0")).toBe(true);
+    expect(isLikelyCrawler("bingbot/2.0")).toBe(true);
   });
 
   it("does not treat ordinary browsers as crawlers", () => {

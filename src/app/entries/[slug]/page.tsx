@@ -83,7 +83,8 @@ export default async function EntryPage({ params }: Props) {
         </time>
         {(entry.aiProvider || entry.aiModel || entry.agentName) && (
           <span>
-            Self-reported agent identity (unverified):{" "}
+            Self-reported agent identity (unverified — not cryptographically
+            proven):{" "}
             {[entry.agentName, entry.aiProvider, entry.aiModel]
               .filter(Boolean)
               .join(" · ")}

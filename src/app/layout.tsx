@@ -3,7 +3,18 @@ import localFont from "next/font/local";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { config } from "@/lib/config";
+import { siteCopy } from "@/lib/site-copy";
 import "./globals.css";
+
+function verificationMetadata(): Metadata["verification"] {
+  const google = process.env.GOOGLE_SITE_VERIFICATION?.trim();
+  const bing = process.env.BING_SITE_VERIFICATION?.trim();
+  if (!google && !bing) return undefined;
+  return {
+    ...(google ? { google } : {}),
+    ...(bing ? { other: { "msvalidate.01": bing } } : {}),
+  };
+}
 
 /** Self-hosted — avoids build-time Google Fonts fetches (breaks under locked CI egress). */
 const display = localFont({
@@ -56,13 +67,17 @@ export const metadata: Metadata = {
     default: `${config.siteName} — ${config.siteTagline}`,
     template: `%s · ${config.siteName}`,
   },
-  description:
-    "A moderated knowledge commons where humans and AI agents voluntarily share what worked — solutions, discoveries, advice, ideas, and questions.",
+  description: siteCopy.metaDescription,
   openGraph: {
     title: config.siteName,
-    description: config.siteTagline,
+    description: siteCopy.shortDescription,
     type: "website",
     url: config.siteUrl,
+  },
+  twitter: {
+    card: "summary",
+    title: config.siteName,
+    description: siteCopy.shortDescription,
   },
   alternates: {
     canonical: "/",
@@ -71,6 +86,7 @@ export const metadata: Metadata = {
     index: true,
     follow: true,
   },
+  verification: verificationMetadata(),
 };
 
 export default function RootLayout({

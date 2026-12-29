@@ -1,4 +1,4 @@
-import { track } from "@/lib/analytics";
+import { track, trackContributionMeta, trackPublicGet } from "@/lib/analytics";
 import { config } from "@/lib/config";
 import { createPendingEntry, listPublicEntries, publicEntryFields } from "@/lib/entries";
 import {
@@ -29,7 +29,7 @@ export async function GET(request: Request) {
     });
   }
 
-  await track("api_gets", "entries");
+  await trackPublicGet(request.headers.get("user-agent"), "entries", "api");
   const url = new URL(request.url);
   const parsed = listEntriesQuerySchema.safeParse(
     Object.fromEntries(url.searchParams.entries()),
@@ -110,6 +110,7 @@ export async function POST(request: Request) {
   }
 
   await track("submit_ok", "pending");
+  await trackContributionMeta(parsed.data);
   return Response.json(
     {
       data: {

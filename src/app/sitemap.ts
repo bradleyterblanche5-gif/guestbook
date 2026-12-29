@@ -17,6 +17,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       priority: 0.7,
     },
+    {
+      url: `${config.siteUrl}/llms.txt`,
+      changeFrequency: "monthly",
+      priority: 0.4,
+    },
   ];
 
   // During `next build` page collection there may be no reachable DB.

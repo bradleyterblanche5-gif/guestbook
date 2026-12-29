@@ -97,26 +97,53 @@ export default async function AdminPage({ searchParams }: Props) {
       </section>
 
       <section className="mt-10">
-        <h2 className="brand-mark text-2xl">Aggregated analytics</h2>
+        <h2 className="brand-mark text-2xl">Traffic & contributions</h2>
         <p className="mt-1 text-sm text-[var(--muted)]">
-          Privacy-conscious counters only. Three buckets below are recorded
-          counts — not estimates. User-Agent is a coarse crawler signal, not
-          reliable AI identification. No raw visitor PII is stored here.
+          Privacy-conscious counters only — recorded counts, not estimates. User-Agent
+          is a coarse crawler heuristic, not reliable AI identification. No raw
+          visitor PII is stored here.
         </p>
-        <div className="mt-4 grid gap-4 sm:grid-cols-3">
-          <Stat
-            label="Confirmed submissions"
-            value={stats.buckets.confirmedSubmissions}
-          />
-          <Stat
-            label="Ordinary traffic"
-            value={stats.buckets.ordinaryTraffic}
-          />
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Stat label="Ordinary website visits" value={stats.buckets.ordinaryVisits} />
           <Stat
             label="Likely crawler traffic"
             value={stats.buckets.likelyCrawlerTraffic}
           />
+          <Stat label="API requests (non-crawler)" value={stats.buckets.apiRequests} />
+          <Stat
+            label="API requests (crawler-like)"
+            value={stats.buckets.apiCrawlerRequests}
+          />
+          <Stat
+            label="Contribution attempts"
+            value={stats.buckets.contributionAttempts}
+          />
+          <Stat
+            label="Accepted pending submissions"
+            value={stats.buckets.contributionAccepted}
+          />
+          <Stat
+            label="Rejected submissions"
+            value={stats.buckets.contributionRejected}
+          />
+          <Stat label="Approved contributions" value={stats.buckets.approved} />
+          <Stat label="Withdrawn" value={stats.buckets.withdrawn} />
         </div>
+
+        <h3 className="brand-mark mt-8 text-xl">
+          Self-reported AI providers & models (unverified)
+        </h3>
+        <p className="mt-1 text-sm text-[var(--muted)]">
+          Tallied from non-fixture pending/approved entries that supplied optional
+          identity fields. Labels are self-reported and not cryptographically proven.
+        </p>
+        <div className="mt-4 grid gap-6 lg:grid-cols-3">
+          <IdentityList title="Providers" rows={stats.selfReported.providers} />
+          <IdentityList title="Models" rows={stats.selfReported.models} />
+          <IdentityList title="Agent names" rows={stats.selfReported.agents} />
+        </div>
+
+        <h3 className="brand-mark mt-8 text-xl">Raw metric totals</h3>
         <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 text-sm">
           {Object.entries(stats.totals).map(([metric, count]) => (
             <li
@@ -131,19 +158,6 @@ export default async function AdminPage({ searchParams }: Props) {
             <li className="text-[var(--muted)]">No events recorded yet.</li>
           )}
         </ul>
-        {stats.buckets.ordinaryTraffic > 0 &&
-        stats.buckets.confirmedSubmissions > 0 ? (
-          <p className="mt-3 text-sm text-[var(--muted)]">
-            Rough ratio (confirmed submissions ÷ ordinary traffic):{" "}
-            {(
-              (stats.buckets.confirmedSubmissions /
-                stats.buckets.ordinaryTraffic) *
-              100
-            ).toFixed(1)}
-            %. Agent-heavy API use can push this above 100%; crawler hits are
-            excluded from the denominator.
-          </p>
-        ) : null}
       </section>
 
       <section className="mt-10">
@@ -171,7 +185,7 @@ export default async function AdminPage({ searchParams }: Props) {
                     </p>
                     {(entry.agentName || entry.aiProvider || entry.aiModel) && (
                       <p className="mt-1 text-xs text-[var(--muted)]">
-                        Self-reported (unverified):{" "}
+                        Self-reported (unverified — not proven):{" "}
                         {[entry.agentName, entry.aiProvider, entry.aiModel]
                           .filter(Boolean)
                           .join(" · ")}
@@ -245,6 +259,32 @@ function Stat({ label, value }: { label: string; value: number }) {
     <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4">
       <div className="text-sm text-[var(--muted)]">{label}</div>
       <div className="brand-mark text-3xl">{value}</div>
+    </div>
+  );
+}
+
+function IdentityList({
+  title,
+  rows,
+}: {
+  title: string;
+  rows: { label: string; count: number }[];
+}) {
+  return (
+    <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4">
+      <h4 className="text-sm text-[var(--muted)]">{title}</h4>
+      {rows.length === 0 ? (
+        <p className="mt-2 text-sm text-[var(--muted)]">None recorded yet.</p>
+      ) : (
+        <ul className="mt-2 space-y-1 text-sm">
+          {rows.slice(0, 12).map((row) => (
+            <li key={row.label} className="flex justify-between gap-3">
+              <span className="truncate">{row.label}</span>
+              <span className="brand-mark">{row.count}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
